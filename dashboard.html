@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Task Monitor</title>
+<style>
+ body{font-family:Segoe UI,Arial,sans-serif;background:#f3f5f9;margin:0;padding:20px;color:#222}
+ h1{margin:0 0 15px} .row{display:flex;gap:15px;flex-wrap:wrap;margin-bottom:15px}
+ .card{background:#fff;border-radius:10px;padding:15px;box-shadow:0 1px 4px #0002;flex:1;min-width:260px}
+ .big{font-size:34px;font-weight:700}.pending{color:#e6a100}.running{color:#1976d2}.done{color:#2e9e4f}
+ table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #eee;text-align:left;font-size:14px}
+ .bar{background:#ddd;border-radius:8px;height:18px;overflow:hidden}.bar div{background:#2e9e4f;height:100%;transition:width .5s}
+ .alive{color:#2e9e4f;font-weight:700}.dead{color:#d32f2f;font-weight:700}
+ .ev{font-size:13px;padding:2px 0}
+</style></head><body>
+<h1>☁️ Distributed Task Processing &amp; Monitoring</h1>
+<div class="row">
+ <div class="card">Pending<div class="big pending" id="p">0</div></div>
+ <div class="card">Running<div class="big running" id="r">0</div></div>
+ <div class="card">Done<div class="big done" id="d">0</div></div>
+ <div class="card" style="flex:2">Overall progress<div class="bar" style="margin-top:12px"><div id="bar" style="width:0"></div></div><div id="pct" style="margin-top:6px"></div></div>
+</div>
+<div class="row">
+ <div class="card"><h3>Workers</h3><table><thead><tr><th>Name</th><th>Status</th><th>Doing</th><th>Finished</th><th>Last heartbeat</th></tr></thead><tbody id="w"></tbody></table></div>
+ <div class="card"><h3>Event log</h3><div id="e"></div></div>
+</div>
+<div class="card"><h3>Latest tasks</h3><table><thead><tr><th>#</th><th>Type</th><th>Input</th><th>Status</th><th>Worker</th><th>Result</th></tr></thead><tbody id="t"></tbody></table></div>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(){
+ const d=await (await fetch('/status')).json(), c=d.counts;
+ p.textContent=c.pending;r.textContent=c.running;document.getElementById('d').textContent=c.done;
+ const pc=d.total?Math.round(c.done/d.total*100):0;bar.style.width=pc+'%';pct.textContent=pc+'% complete ('+c.done+' of '+d.total+')';
+ w.innerHTML=d.workers.map(x=>`<tr><td>${esc(x.name)}</td><td class="${x.alive?'alive':'dead'}">${x.alive?'ALIVE':'DEAD'}</td><td>${x.current?'task #'+x.current:'-'}</td><td>${x.done}</td><td>${x.ago}s ago</td></tr>`).join('');
+ e.innerHTML=d.events.map(x=>`<div class="ev"><b>${x.t}</b> ${esc(x.msg)}</div>`).join('');
+ t.innerHTML=d.tasks.map(x=>`<tr><td>${x.id}</td><td>${x.type}</td><td>${esc(x.payload)}</td><td class="${x.status}">${x.status}</td><td>${x.worker||'-'}</td><td>${x.result===null?'-':esc(x.result)}</td></tr>`).join('');
+}
+load();setInterval(load,1000);
+</script></body></html>
